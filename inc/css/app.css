@@ -4287,6 +4287,14 @@ header .donate:hover {
 #download ul.dl li a:hover {
   background-color: #006abe;
 }
+#download ul.dl li.highlighted a {
+  background-color: #00a1f1;
+  font-weight: bold;
+  box-shadow: 0 2px 8px rgba(0, 120, 215, 0.3);
+}
+#download ul.dl li.highlighted a:hover {
+  background-color: #0087d1;
+}
 #download .tutorial {
   display: none;
 }

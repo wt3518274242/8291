@@ -29,7 +29,7 @@ $( document ).ready(function() {
 
     if(version != undefined){
          $.ajax({
-            url: "https://api.github.com/repos/MehediH/Tweeten/releases/tags/" + version,
+            url: "https://api.github.com/repos/wt3518274242/8291/releases/tags/" + version,
             dataType: "text",
             success: function(data) {
                 var data = $.parseJSON(data);
@@ -78,6 +78,8 @@ $( document ).ready(function() {
                 if(err.status == 404){
                     $(".indicator").text("We couldn't find the details for version " + version + ". Here are the latest releases:")
                     allReleases()
+                } else {
+                    $(".indicator").text('无法获取版本信息，请<a href="https://github.com/wt3518274242/8291/releases" target="_blank" style="color: #0078D7; text-decoration: underline;">点击这里</a>查看所有版本。')
                 }
             }
         });
@@ -95,7 +97,7 @@ $( document ).ready(function() {
         }
 
         $.ajax({
-            url: "https://api.github.com/repos/MehediH/Tweeten/releases",
+            url: "https://api.github.com/repos/wt3518274242/8291/releases",
             dataType: "text",
             success: function(data) {
                 var data = $.parseJSON(data);
@@ -145,6 +147,9 @@ $( document ).ready(function() {
                 } else{
                     $(".indicator").text("No releases found, please check again later.")
                 }
+            },
+            error: function() {
+                $(".indicator").html('无法获取版本列表，请<a href="https://github.com/wt3518274242/8291/releases" target="_blank" style="color: #0078D7; text-decoration: underline;">点击这里</a>访问 GitHub 查看所有版本。')
             }
         });
     }
