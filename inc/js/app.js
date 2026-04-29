@@ -70,82 +70,159 @@ $( document ).ready(function() {
         });
     });
 
+    function showLoadingState() {
+        $("#download .error-message, #download .retry-message, #download .loading-message").remove();
+        $("#download .meta").prepend('<div class="loading-message" style="color: #31708f; margin-top: 10px; padding: 10px; background-color: #d9edf7; border-radius: 4px; border: 1px solid #bce8f1;">正在获取最新版本信息...</div>');
+    }
+
+    function showRetryState(retriesLeft, autoRetryInSeconds) {
+        $("#download .error-message, #download .retry-message, #download .loading-message").remove();
+        
+        var retryHtml = '<div class="retry-message" style="color: #8a6d3b; margin-top: 10px; padding: 15px; background-color: #fcf8e3; border-radius: 4px; border: 1px solid #faebcc;">';
+        retryHtml += '<strong>获取版本信息失败，正在准备重试...</strong><br><br>';
+        retryHtml += '剩余重试次数：' + retriesLeft + ' 次<br>';
+        
+        if (autoRetryInSeconds > 0) {
+            retryHtml += '将在 <span id="retry-countdown">' + autoRetryInSeconds + '</span> 秒后自动重试<br><br>';
+        }
+        
+        retryHtml += '您可以：<br>';
+        retryHtml += '• <a href="#" onclick="fetchLatestRelease(3); return false;" style="color: #8a6d3b; text-decoration: underline; font-weight: bold;">立即重试</a><br>';
+        retryHtml += '• <a href="https://github.com/wt3518274242/8291/releases" target="_blank" style="color: #8a6d3b; text-decoration: underline;">手动前往下载页面</a>';
+        retryHtml += '</div>';
+        
+        $("#download .meta").prepend(retryHtml);
+        
+        if (autoRetryInSeconds > 0) {
+            var countdown = autoRetryInSeconds;
+            var countdownInterval = setInterval(function() {
+                countdown--;
+                var $countdownEl = $("#retry-countdown");
+                if ($countdownEl.length > 0 && countdown > 0) {
+                    $countdownEl.text(countdown);
+                } else {
+                    clearInterval(countdownInterval);
+                }
+            }, 1000);
+        }
+    }
+
+    function showErrorState() {
+        $("#download .error-message, #download .retry-message, #download .loading-message").remove();
+        
+        var errorHtml = '<div class="error-message" style="color: #a94442; margin-top: 10px; padding: 20px; background-color: #f2dede; border-radius: 4px; border: 1px solid #ebccd1;">';
+        errorHtml += '<strong style="font-size: 16px;">⚠️ 无法获取最新版本信息</strong><br><br>';
+        errorHtml += '<div style="margin-bottom: 15px;">';
+        errorHtml += '<strong>可能的原因：</strong><br>';
+        errorHtml += '1. 网络连接不稳定<br>';
+        errorHtml += '2. GitHub API 暂时不可用<br>';
+        errorHtml += '3. 防火墙或代理设置问题';
+        errorHtml += '</div>';
+        errorHtml += '<div style="background-color: #fff; padding: 15px; border-radius: 4px; margin-bottom: 15px;">';
+        errorHtml += '<strong style="color: #333;">您可以尝试以下解决方案：</strong><br><br>';
+        errorHtml += '✅ <strong>方案一：</strong><a href="#" onclick="fetchLatestRelease(3); return false;" style="color: #337ab7; text-decoration: underline; font-weight: bold;">点击这里立即重试</a><br><br>';
+        errorHtml += '✅ <strong>方案二：</strong><a href="https://github.com/wt3518274242/8291/releases" target="_blank" style="color: #337ab7; text-decoration: underline; font-weight: bold;">直接前往 GitHub 下载页面</a><br><br>';
+        errorHtml += '✅ <strong>方案三：</strong>检查您的网络连接后刷新页面重试';
+        errorHtml += '</div>';
+        errorHtml += '<div style="color: #666; font-size: 12px;">';
+        errorHtml += '提示：即使无法获取版本信息，您仍然可以通过下方的下载按钮访问 GitHub 发布页面。';
+        errorHtml += '</div>';
+        errorHtml += '</div>';
+        
+        $("#download .meta").prepend(errorHtml);
+        
+        $("#download li a").each(function() {
+            if($(this).attr("href") == "" || $(this).attr("href") == "#"){
+                $(this).attr("href", "https://github.com/wt3518274242/8291/releases")
+            }
+        })
+    }
+
     function fetchLatestRelease(retries = 3) {
+        showLoadingState();
+        
         $.ajax({
             url: "https://api.github.com/repos/wt3518274242/8291/releases/latest",
             dataType: "text",
+            timeout: 10000,
             success: function(data) {
-                var data = $.parseJSON(data);
-                var downloads = data["assets"]
-                var w64 = ""
-                var mac = ""
+                try {
+                    var data = $.parseJSON(data);
+                    var downloads = data["assets"]
+                    var w64 = ""
+                    var mac = ""
 
-                for(download in downloads){
-                    if(downloads[download].name.includes("darwin")){
-                        mac = downloads[download].browser_download_url;
-                    }
-
-                    if(downloads[download].name == "TweetenSetup.exe"){
-                        w64 = downloads[download].browser_download_url;
-                    }
-
-                }
-
-                            
-                $("#download li a").each(function() {
-                    if($(this).attr("href") == ""){
-
-                        if($(this)[0].textContent.includes("macOS")){
-                            if (mac == ""){
-                                fetchWithRetry('https://raw.githubusercontent.com/wt3518274242/8291/master/auto_updater.json', 3).then((latestMac) => {
-                                    $(this).attr("href", latestMac.url)
-                                }).catch(() => {
-                                    $(this).attr("href", "https://github.com/wt3518274242/8291/releases")
-                                });
-                            } else{
-                                $(this).attr("href", mac)
-                            }
-                             
+                    for(download in downloads){
+                        if(downloads[download].name.includes("darwin")){
+                            mac = downloads[download].browser_download_url;
                         }
 
-                        if($(this)[0].textContent.includes("64-bit")){
-                            if (w64 == ""){
-                                $(this).attr("href", "https://github.com/wt3518274242/8291/releases")
-                            } else {
-                                $(this).attr("href", w64)
-                            }
+                        if(downloads[download].name == "TweetenSetup.exe"){
+                            w64 = downloads[download].browser_download_url;
                         }
+
                     }
-                })
-                
-                $("#download .error-message, #download .retry-message").remove();
-            },
-            error: function() {
-                if (retries > 0) {
-                    $("#download .error-message, #download .retry-message").remove();
-                    $("#download .meta").prepend('<div class="retry-message" style="color: #8a6d3b; margin-top: 10px; padding: 10px; background-color: #fcf8e3; border-radius: 4px;">正在重试获取版本信息... (剩余 ' + retries + ' 次尝试)</div>');
-                    
-                    setTimeout(function() {
-                        fetchLatestRelease(retries - 1);
-                    }, 2000);
-                } else {
-                    $("#download .error-message, #download .retry-message").remove();
-                    $("#download .meta").prepend('<div class="error-message" style="color: #d9534f; margin-top: 10px; padding: 15px; background-color: #f2dede; border-radius: 4px; border: 1px solid #ebccd1;"><strong>无法获取最新版本信息</strong><br><br>可能的原因：<br>1. 网络连接问题<br>2. GitHub API 暂时不可用<br><br>您可以：<br>• <a href="https://github.com/wt3518274242/8291/releases" target="_blank" style="color: #a94442; text-decoration: underline; font-weight: bold;">点击这里</a> 手动下载最新版本<br>• <a href="#" onclick="fetchLatestRelease(3); return false;" style="color: #a94442; text-decoration: underline;">点击这里重试</a></div>');
-                    
+
+                                
                     $("#download li a").each(function() {
-                        if($(this).attr("href") == ""){
-                            $(this).attr("href", "https://github.com/wt3518274242/8291/releases")
+                        if($(this).attr("href") == "" || $(this).attr("href") == "#"){
+
+                            if($(this)[0].textContent.includes("macOS")){
+                                if (mac == ""){
+                                    fetchWithRetry('https://raw.githubusercontent.com/wt3518274242/8291/master/auto_updater.json', 2).then((latestMac) => {
+                                        $(this).attr("href", latestMac.url)
+                                    }).catch(() => {
+                                        $(this).attr("href", "https://github.com/wt3518274242/8291/releases")
+                                    });
+                                } else{
+                                    $(this).attr("href", mac)
+                                }
+                                 
+                            }
+
+                            if($(this)[0].textContent.includes("64-bit")){
+                                if (w64 == ""){
+                                    $(this).attr("href", "https://github.com/wt3518274242/8291/releases")
+                                } else {
+                                    $(this).attr("href", w64)
+                                }
+                            }
                         }
                     })
+                    
+                    $("#download .error-message, #download .retry-message, #download .loading-message").remove();
+                } catch (e) {
+                    handleFetchError(retries);
                 }
+            },
+            error: function(jqXHR, textStatus, errorThrown) {
+                handleFetchError(retries);
             }
         });
+    }
+
+    function handleFetchError(retries) {
+        if (retries > 0) {
+            showRetryState(retries, 3);
+            
+            setTimeout(function() {
+                var $retryMessage = $("#download .retry-message");
+                if ($retryMessage.length > 0) {
+                    fetchLatestRelease(retries - 1);
+                }
+            }, 3000);
+        } else {
+            showErrorState();
+        }
     }
 
     function fetchWithRetry(url, retries) {
         return new Promise((resolve, reject) => {
             const fetchWithRetryInternal = (attemptsLeft) => {
-                fetch(url).then((response) => {
+                fetch(url, { timeout: 8000 }).then((response) => {
+                    if (!response.ok) {
+                        throw new Error('Network response was not ok');
+                    }
                     return response.json();
                 }).then((data) => {
                     resolve(data);
@@ -163,6 +240,8 @@ $( document ).ready(function() {
             fetchWithRetryInternal(retries);
         });
     }
+
+    window.fetchLatestRelease = fetchLatestRelease;
 
     fetchLatestRelease(3);
 
